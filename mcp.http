@@ -1,0 +1,75 @@
+# mcp
+
+###
+# @name init
+POST http://localhost:8005/mcp
+Accept: application/json,text/event-stream
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2024-11-05",
+    "capabilities": {
+      "roots": {
+        "listChanged": true
+      },
+      "sampling": {}
+    },
+    "clientInfo": {
+      "name": "test-client",
+      "version": "1.0.0"
+    }
+  }
+}
+
+> {%
+  client.global.set("SESSION_ID_FROM_RESP_HEADER_ON_INITIALIZE", response.headers.valueOf("mcp-session-id"));
+%}
+
+
+###
+# @name init-notification
+POST http://localhost:8005/mcp
+Accept: application/json,text/event-stream
+mcp-session-id: {{SESSION_ID_FROM_RESP_HEADER_ON_INITIALIZE}}
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/initialized"
+}
+
+###
+# @name tools/list
+POST http://localhost:8005/mcp
+Accept: application/json,text/event-stream
+mcp-session-id: {{SESSION_ID_FROM_RESP_HEADER_ON_INITIALIZE}}
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list"
+}
+
+###
+# @name tools/call
+POST http://localhost:8005/mcp
+Accept: application/json,text/event-stream
+mcp-session-id: {{SESSION_ID_FROM_RESP_HEADER_ON_INITIALIZE}}
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_user_by_id",
+    "arguments": {
+      "user_id": 999
+    }
+  }
+}
