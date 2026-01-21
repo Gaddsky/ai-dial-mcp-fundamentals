@@ -15,16 +15,34 @@ from agent.prompts import SYSTEM_PROMPT
 # Pay attention that `fetch` doesn't have resources and prompts
 
 async def main():
-    #TODO:
-    # 1. Create MCP client and open connection to the MCP server (use `async with {YOUR_MCP_CLIENT} as mcp_client`),
-    #    mcp_server_url="http://localhost:8005/mcp"
-    # 2. Get Available MCP Resources and print them
-    # 3. Get Available MCP Tools, assign to `tools` variable, print tool as well
-    # 4. Create DialClient
-    # 5. Create list with messages and add there SYSTEM_PROMPT with instructions to LLM
-    # 6. Add to messages Prompts from MCP server as User messages
-    # 7. Create console chat (infinite loop + ability to exit from chat + preserve message history after the call to dial client)
-    raise NotImplementedError()
+    async with MCPClient(mcp_server_url="http://localhost:8005/mcp") as mcp_client:
+        resources = await mcp_client.get_resources()
+        print(resources)
+        tools = await mcp_client.get_tools()
+        print(tools)
+        dial_client = DialClient(os.getenv("DIAL_API_KEY"), "https://ai-proxy.lab.epam.com", tools, mcp_client)
+        messages = [
+            Message(role=Role.SYSTEM, content=SYSTEM_PROMPT)
+        ]
+        prompts = await mcp_client.get_prompts()
+        for prompt in prompts:
+            print(prompt)
+            content = await mcp_client.get_prompt(prompt.name)
+            print(content)
+            messages.append(
+                Message(
+                    role=Role.USER,
+                    content=f"## Prompt provided by MCP server:\n{prompt.description}\n{content}"
+                )
+            )
+        while True:
+            user_input = input("> ").strip()
+            if user_input == "exit" or user_input == "quit":
+                break
+            messages.append(Message(role=Role.USER, content=user_input))
+            response = await dial_client.get_completion(messages)
+            messages.append(response)
+            print(response.content)
 
 
 if __name__ == "__main__":
